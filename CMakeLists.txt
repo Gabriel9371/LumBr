@@ -19,6 +19,7 @@ endif()
 
 add_executable(lumbr
     src/main.c
+    src/core/config_path.c
     src/scripting/lua_api.c
     src/scripting/lua_runtime.c
 )
