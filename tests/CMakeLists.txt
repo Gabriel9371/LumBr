@@ -1,18 +1,24 @@
-# Registra um teste que executa o lumbr e confere o resultado (run_test.cmake).
+# Registra um teste que executa um programa e confere o resultado
+# (run_test.cmake).
 #
-#   DIR     diretório de onde o lumbr é executado
-#   ARGS    argumentos passados ao lumbr
+#   TARGET  alvo a executar (padrão: lumbr)
+#   DIR     diretório de onde o programa é executado
+#   ARGS    argumentos passados ao programa
 #   ENV     alterações no ambiente, no formato de "cmake -E env"
 #   EXIT    código de saída esperado
 #   STDOUT  saída padrão exata, sem a quebra de linha final (padrão: vazia)
 #   STDERR  trechos que devem aparecer em stderr (padrão: stderr vazio)
 function(lumbr_add_test name)
-    cmake_parse_arguments(TEST "" "DIR;EXIT;STDOUT" "ARGS;ENV;STDERR" ${ARGN})
+    cmake_parse_arguments(TEST "" "TARGET;DIR;EXIT;STDOUT" "ARGS;ENV;STDERR" ${ARGN})
+
+    if(NOT TEST_TARGET)
+        set(TEST_TARGET lumbr)
+    endif()
 
     add_test(
         NAME ${name}
         COMMAND ${CMAKE_COMMAND} -E env ${TEST_ENV} ${CMAKE_COMMAND}
-            "-DLUMBR=$<TARGET_FILE:lumbr>"
+            "-DPROGRAM=$<TARGET_FILE:${TEST_TARGET}>"
             "-DARGS=${TEST_ARGS}"
             "-DEXPECTED_EXIT=${TEST_EXIT}"
             "-DEXPECTED_STDOUT=${TEST_STDOUT}"
@@ -217,3 +223,43 @@ lumbr_add_test(cli_absolute_path
     EXIT 0
     STDOUT "${PROJECT_VERSION}"
 )
+
+# Backend X11, sem exigir um servidor. Como DISPLAY está ausente, uma tentativa
+# de conexão falharia antes com outra mensagem: ver a mensagem da validação
+# garante que a entrada foi recusada sem conectar.
+if(LUMBR_BUILD_X11_DEMO)
+    add_executable(x11-input-test
+        x11_input_test.c
+        "${PROJECT_SOURCE_DIR}/src/platform/x11/x11_backend.c"
+    )
+    target_include_directories(x11-input-test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_compile_options(x11-input-test PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(x11-input-test PRIVATE PkgConfig::XCB)
+
+    function(lumbr_add_x11_input_test case message)
+        lumbr_add_test(x11_${case}
+            TARGET x11-input-test
+            DIR "${CMAKE_CURRENT_SOURCE_DIR}"
+            ARGS ${case}
+            ENV --unset=DISPLAY
+            EXIT 1
+            STDERR "${message}"
+        )
+    endfunction()
+
+    lumbr_add_x11_input_test(null_title "o título não foi informado")
+    lumbr_add_x11_input_test(empty_title "o título está vazio")
+    lumbr_add_x11_input_test(truncated_utf8 "o título não é UTF-8 válido")
+    lumbr_add_x11_input_test(overlong_utf8 "o título não é UTF-8 válido")
+    lumbr_add_x11_input_test(surrogate_utf8 "o título não é UTF-8 válido")
+    lumbr_add_x11_input_test(zero_width "a largura deve ser maior que zero")
+    lumbr_add_x11_input_test(zero_height "a altura deve ser maior que zero")
+
+    lumbr_add_test(x11_connection_failure
+        TARGET lumbr-x11-demo
+        DIR "${CMAKE_CURRENT_SOURCE_DIR}"
+        ENV --unset=DISPLAY
+        EXIT 1
+        STDERR "não foi possível conectar ao servidor"
+    )
+endif()

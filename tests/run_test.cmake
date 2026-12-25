@@ -1,8 +1,8 @@
-# Executa o lumbr e confere código de saída, stdout e stderr.
+# Executa um programa e confere código de saída, stdout e stderr.
 # Chamado pelo CTest; os parâmetros são definidos em lumbr_add_test().
 
 execute_process(
-    COMMAND "${LUMBR}" ${ARGS}
+    COMMAND "${PROGRAM}" ${ARGS}
     RESULT_VARIABLE exit_code
     OUTPUT_VARIABLE stdout
     ERROR_VARIABLE stderr

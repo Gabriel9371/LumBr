@@ -29,5 +29,21 @@ target_compile_definitions(lumbr PRIVATE LUMBR_VERSION="${PROJECT_VERSION}")
 target_compile_options(lumbr PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(lumbr PRIVATE PkgConfig::LUA)
 
+# Demonstração do backend X11, ainda independente do executável principal.
+option(LUMBR_BUILD_X11_DEMO "Compila a demonstração do backend X11 (exige XCB)" ON)
+
+if(LUMBR_BUILD_X11_DEMO)
+    pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb)
+
+    add_executable(lumbr-x11-demo
+        examples/x11_demo.c
+        src/platform/x11/x11_backend.c
+    )
+
+    target_include_directories(lumbr-x11-demo PRIVATE src)
+    target_compile_options(lumbr-x11-demo PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(lumbr-x11-demo PRIVATE PkgConfig::XCB)
+endif()
+
 enable_testing()
 add_subdirectory(tests)
