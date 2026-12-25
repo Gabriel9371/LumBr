@@ -154,3 +154,66 @@ lumbr_add_test(config_explicit_script
     EXIT 0
     STDOUT "LumBr ${PROJECT_VERSION}"
 )
+
+# Linha de comando. --version e --help rodam sem HOME nem XDG_CONFIG_HOME para
+# garantir que não dependem da configuração.
+lumbr_add_test(cli_version
+    DIR "${SCRIPTS_DIR}"
+    ARGS --version
+    ENV --unset=XDG_CONFIG_HOME --unset=HOME
+    EXIT 0
+    STDOUT "LumBr ${PROJECT_VERSION}"
+)
+
+lumbr_add_test(cli_help
+    DIR "${SCRIPTS_DIR}"
+    ARGS --help
+    ENV --unset=XDG_CONFIG_HOME --unset=HOME
+    EXIT 0
+    STDOUT
+"uso: lumbr [script.lua]
+     lumbr --version
+     lumbr --help
+
+Sem argumentos, carrega a configuração padrão:
+  $XDG_CONFIG_HOME/lumbr/init.lua ou ~/.config/lumbr/init.lua
+
+  script.lua  executa o script informado
+  --version   mostra a versão e sai
+  --help      mostra esta ajuda e sai"
+)
+
+lumbr_add_test(cli_unknown_option
+    DIR "${SCRIPTS_DIR}"
+    ARGS --desconhecida
+    EXIT 1
+    STDERR "opção desconhecida: --desconhecida" "uso: lumbr"
+)
+
+lumbr_add_test(cli_version_extra_argument
+    DIR "${SCRIPTS_DIR}"
+    ARGS --version api.lua
+    EXIT 1
+    STDERR "argumento inesperado: api.lua" "uso: lumbr"
+)
+
+lumbr_add_test(cli_help_extra_argument
+    DIR "${SCRIPTS_DIR}"
+    ARGS --help api.lua
+    EXIT 1
+    STDERR "argumento inesperado: api.lua" "uso: lumbr"
+)
+
+lumbr_add_test(cli_relative_path
+    DIR "${CMAKE_CURRENT_SOURCE_DIR}"
+    ARGS scripts/api.lua
+    EXIT 0
+    STDOUT "${PROJECT_VERSION}"
+)
+
+lumbr_add_test(cli_absolute_path
+    DIR "${CONFIG_DIR}"
+    ARGS "${SCRIPTS_DIR}/api.lua"
+    EXIT 0
+    STDOUT "${PROJECT_VERSION}"
+)

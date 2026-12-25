@@ -1,6 +1,7 @@
 #include "core/config_path.h"
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +16,10 @@ static char *concat(const char *base, const char *suffix)
 {
     size_t base_length = strlen(base);
     size_t suffix_size = strlen(suffix) + 1; /* inclui o '\0' */
+
+    if (base_length > SIZE_MAX - suffix_size) {
+        return NULL;
+    }
 
     char *result = malloc(base_length + suffix_size);
     if (result == NULL) {
